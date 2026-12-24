@@ -24,24 +24,24 @@ class Bad extends Error { constructor(s, e) { super(e); this.s = s; } }
 function val(v, d = 0) { // yalnız rəqəm, qısa mətn, şəkil və sadə siyahılar
   if (v === null || typeof v === 'boolean') return v;
   if (typeof v === 'number') { if (!isFinite(v)) throw new Bad(400, 'rəqəm'); return v; }
-  if (typeof v === 'string') { if (v.length > 200) { if (v.length > 2e5 || !IMG.test(v)) throw new Bad(400, 'mətn'); return v; } return v.replace(/[<>"`]/g, '').replace(/'/g, '’'); }
+  if (typeof v === 'string') { if (v.length > 200) { if (v.length <= 1200 && /^[0-9a-z]+$/.test(v)) return v; /* otun xəritəsi: 576 rəqəm */ if (v.length > 2e5 || !IMG.test(v)) throw new Bad(400, 'mətn'); return v; } return v.replace(/[<>"`]/g, '').replace(/'/g, '’'); }
   if (typeof v !== 'object' || d > 4) throw new Bad(400, 'quruluş');
   if (Array.isArray(v)) { if (v.length > 400) throw new Bad(400, 'siyahı'); return v.map(x => val(x, d + 1)); }
   const o = {}, K = Object.keys(v); if (K.length > 200) throw new Bad(400, 'quruluş');
   for (const k of K) { if (!/^[\wəöüğışçƏÖÜĞİŞÇ -]{1,40}$/.test(k) || k === '__proto__') throw new Bad(400, 'açar'); o[k] = val(v[k], d + 1); }
   return o;
 }
-function tile(k, I) {
+function tile(k, I, skip) { // skip verilsə, keçməyən əşya bütün bağı dayandırmır, sayılır
   const m = TILE.exec(k); if (!m || !I || typeof I !== 'object' || Array.isArray(I)) throw new Bad(400, 'yer');
   const K = Object.keys(I); if (K.length > 500) throw new Bad(413, 'çox');
   const o = {};
-  for (const id of K) {
+  for (const id of K) try {
     if (!/^[\w-]{1,40}$/.test(id) || id === '__proto__') throw new Bad(400, 'id');
     const i = val(I[id]); if (!i || !KIND.has(i.k) || typeof i.x !== 'number' || typeof i.z !== 'number') throw new Bad(400, 'əşya');
     if (i.k !== 'st' && i.k !== 'set') { if (lotOf(i.x, i.z) !== m[1] || (i.x2 !== undefined && lotOf(i.x2, i.z2) !== m[1])) throw new Bad(403, 'başqa torpaq'); }
     delete i._k; i.id = id; o[id] = i;
-  }
-  if (!K.length) return '';
+  } catch (e) { if (!skip) throw e; skip.push(String((I[id] || {}).t || (I[id] || {}).k || '?').slice(0, 20) + ': ' + e.message); }
+  if (!Object.keys(o).length) return '';
   const s = JSON.stringify({ i: o }); if (s.length > 9e5) throw new Bad(413, 'böyük'); return s;
 }
 function conf(c) { if (!c || !isFinite(c.t) || !isFinite(c.g) || !(c.k >= 1 && c.k <= 365)) throw new Bad(400, 'vaxt'); const o = { t: +c.t, g: +c.g, k: +c.k }; if (isFinite(c.o) && c.o !== null) o.o = +c.o; if (c.rl !== undefined) o.rl = c.rl ? 1 : 0; return JSON.stringify(o); }
@@ -71,9 +71,9 @@ module.exports = async (req, res) => {
 
     if (b.a === 'claim') {
       if (!/^[a-f0-9]{32}$/.test(key)) return out(400, { e: 'açar' });
-      const L = ['conf', conf(b.conf), 'lots', '{}'], T = Object.entries(b.t || {}); if (T.length > 400) throw new Bad(413, 'çox');
-      for (const [k, I] of T) { const s = tile(k, I); if (s) L.push(k, s); }
-      const n = await claim(hash(key), L); return n ? out(200, { n }) : out(409, { e: 'sahib var' });
+      const L = ['conf', conf(b.conf), 'lots', '{}'], skip = [], T = Object.entries(b.t || {}); if (T.length > 400) throw new Bad(413, 'çox');
+      for (const [k, I] of T) { const s = tile(k, I, skip); if (s) L.push(k, s); }
+      const n = await claim(hash(key), L); return n ? out(200, { n, skip: skip.slice(0, 20), sk: skip.length }) : out(409, { e: 'sahib var' });
     }
     const [own, ls] = await R(['GET', 'bag:own'], ['HGET', 'bag:t', 'lots']), me = isOwn(own), lots = parse(ls, {});
     if (!own) return out(409, { e: 'bağ açılmayıb' });
