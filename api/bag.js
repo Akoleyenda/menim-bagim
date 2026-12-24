@@ -105,3 +105,4 @@ module.exports = async (req, res) => {
     console.error(e); return out(503, { e: 'baza cavab vermir' });
   }
 };
+Object.assign(module.exports, { UK, R, hash, parse, CODE });
