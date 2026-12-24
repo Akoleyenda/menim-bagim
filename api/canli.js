@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const out = (s, o) => { res.statusCode = s; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify(o)); };
   try {
-    if (!UK) return out(200, { off: 1 }); if (req.method !== 'POST') return out(405, { e: 'üsul' });
+    if (!UK) return out(200, { off: 1 }); if (req.method === 'GET') return out(200, { canli: 1 }); if (req.method !== 'POST') return out(405, { e: 'üsul' });
     let b = req.body; if (typeof b === 'string') b = parse(b, null); if (!b || typeof b !== 'object' || !ID.test(b.i)) return out(400, { e: 'boş' });
     const w = await who(String(req.headers['x-bag'] || '').slice(0, 200)); if (!w) return out(403, { e: 'dost deyilsən' });
     let me = ''; if (!b.bye) { me = JSON.stringify({ n: clean(b.n, 18) || w.n || 'Bağ sahibi', l: w.l, v: clean(b.v, 24), s: b.s && typeof b.s === 'object' ? b.s : null }); if (me.length > 1500) return out(413, { e: 'böyük' }); }
