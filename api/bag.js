@@ -2,7 +2,7 @@
 // Baza: Vercel → Storage → Upstash Redis (pulsuz). Ünvan və açar mühit dəyişənlərindən gəlir.
 const crypto = require('crypto');
 const E = process.env, UK = Object.keys(E).find(k => /(KV_REST_API_URL|REDIS_REST_URL)$/.test(k) && /^https?:/.test(E[k]) && E[k.replace(/URL$/, 'TOKEN')]);
-const LOTR = /^[0-2]_[0-2]$/, TILE = /^([0-2]_[0-2])\/(?:(-?\d)_(-?\d)|anbar|ayar)$/, CODE = /^[A-Z2-9]{8}$/, IMG = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+const LOTR = /^[0-2]_[0-2]$/, TILE = /^([0-2]_[0-2])\/(?:(-?\d)_(-?\d)|anbar|ayar|hed)$/, CODE = /^[A-Z2-9]{8}$/, IMG = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 const KIND = new Set(['p', 'a', 'wall', 'floor', 'roof', 'fence', 'path', 'cig', 'obj', 'perde', 'qir', 'sekil', 'set', 'st']);
 const PITCH = 52, LOT = 48;
 const lotOf = (x, z) => { const a = Math.floor((x + PITCH * 1.5) / PITCH), b = Math.floor((z + PITCH * 1.5) / PITCH); if (a < 0 || b < 0 || a > 2 || b > 2) return null; return Math.abs(x - (a - 1) * PITCH) <= LOT / 2 + .02 && Math.abs(z - (b - 1) * PITCH) <= LOT / 2 + .02 ? a + '_' + b : null; };
@@ -28,7 +28,7 @@ function val(v, d = 0) { // yalnız rəqəm, qısa mətn, şəkil və sadə siya
   if (typeof v !== 'object' || d > 4) throw new Bad(400, 'quruluş');
   if (Array.isArray(v)) { if (v.length > 400) throw new Bad(400, 'siyahı'); return v.map(x => val(x, d + 1)); }
   const o = {}, K = Object.keys(v); if (K.length > 200) throw new Bad(400, 'quruluş');
-  for (const k of K) { if (!/^[\wəöüğışçƏÖÜĞİŞÇ-]{1,40}$/.test(k) || k === '__proto__') throw new Bad(400, 'açar'); o[k] = val(v[k], d + 1); }
+  for (const k of K) { if (!/^[\wəöüğışçƏÖÜĞİŞÇ -]{1,40}$/.test(k) || k === '__proto__') throw new Bad(400, 'açar'); o[k] = val(v[k], d + 1); }
   return o;
 }
 function tile(k, I) {
@@ -82,6 +82,15 @@ module.exports = async (req, res) => {
       const l = (TILE.exec(b.k) || [])[1]; if (!l) return out(400, { e: 'yer' });
       if (!me && !(lots[l] && codes.includes(lots[l].c))) return out(403, { e: 'bu torpaq sənin deyil' });
       return out(200, { n: await put([b.k, tile(b.k, b.i)]) });
+    }
+    if (b.a === 'gift') { // hədiyyə: alanın qutusuna düşür, o açanda öz anbarına keçir
+      const from = me ? 'Bağ sahibi' : (Object.values(lots).find(v => codes.includes(v.c)) || {}).n;
+      if (!from) return out(403, { e: 'dost deyilsən' });
+      if (!LOTR.test(b.l) || (b.l !== '1_1' && !lots[b.l])) return out(400, { e: 'torpaq' });
+      if (!/^[\wəöüğışçƏÖÜĞİŞÇ -]{1,40}$/.test(b.n) || !(b.q > 0 && b.q <= 1e5)) return out(400, { e: 'hədiyyə' });
+      const k = b.l + '/hed', id = 'hed_' + b.l, [c] = await R(['HGET', 'bag:t', k]), o = parse(c, { i: {} }).i[id] || {}, [x, z] = b.l.split('_').map(v => (v - 1) * PITCH);
+      const gf = [...(Array.isArray(o.gf) ? o.gf : []), { n: b.n, q: Math.round(b.q * 10) / 10, f: from, t: Date.now() }]; if (gf.length > 30) return out(413, { e: 'qutu dolub' });
+      return out(200, { n: await put([k, tile(k, { [id]: { k: 'st', id, x, z, gf } })]) });
     }
     if (!me) return out(403, { e: 'yalnız sahib' });
     if (b.a === 'conf') return out(200, { n: await put(['conf', conf(b.conf)]) });
