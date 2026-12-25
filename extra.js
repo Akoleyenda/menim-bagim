@@ -63,7 +63,7 @@ let GPt=[],GPx=[],FR=[],CK=[];const GCL=['#ff4a3a','#ffc23a','#4ad26a','#3aa8ff'
 const MEB={carpayi:'Çarpayı',divan:'Divan',kreslo:'Kreslo',stol:'Stol',stul:'Stul',skaf:'Şkaf',ref:'Kitab rəfi',xalca:'Xalça',kamin:'Kamin',metbex:'Mətbəx',tv:'Televizor',abajur:'Abajur',guldan:'Güldan'},EXO={yazidas:'Yazılı daş',adlovhe:'Ad lövhəsi',saat:'Bakı saatı',semeni:'Səməni',tonqal:'Tonqal',yolka:'Yolka'};
 const TOP={urek:'Ürək',daire:'Kürə',kub:'Kub',konus:'Konus',ulduz:'Ulduz',spiral:'Spiral',uckure:'Üç kürə',halqa:'Halqa'};
 const ALLO={...OBJ,...MEB,...EXO,topi:'Formalı kol'},PNT=['skamya','masa','sutun','pille','besdiq','hinic','quyu'],COLO=[...PNT,'carpayi','divan','kreslo','stol','stul','skaf','ref','metbex','guldan'],LMP=['fener','abajur'];
-const LC4=['#ffb566','#ffffff','#ffe08a','#ff5a4a','#4aa8ff','#5ae07a','#c07aff','#ff7ac0'],lcol=i=>okc(i.ic)?i.ic:'#ffb566',lbr=i=>[.5,1,1.8][i.ib??1]||1;
+const LC4=['#ffb566','#ffffff','#ffe08a','#ff5a4a','#4aa8ff','#5ae07a','#c07aff','#ff7ac0'],lcol=i=>okc(i.ic)?i.ic:'#ffb566',lbr=i=>i.of?.02:[.5,1,1.8][i.ib??1]||1;
 const flY=i=>{let y=0;if(!i.l)for(const f of W.flo||[])if(!f.l&&i.x>Math.min(f.x,f.x2)&&i.x<Math.max(f.x,f.x2)&&i.z>Math.min(f.z,f.z2)&&i.z<Math.max(f.z,f.z2))y=Math.max(y,.16+(W.fy?.get(f.id)||0));return y};
 const supr=(d,p)=>{const k=Math.pow(Math.pow(Math.abs(d.x),p)+Math.pow(Math.abs(d.y),p)+Math.pow(Math.abs(d.z),p),-1/p);return d.multiplyScalar(k)},sph3=(u,v)=>V(Math.cos(u*TAU)*Math.sin(v*Math.PI),Math.cos(v*Math.PI),Math.sin(u*TAU)*Math.sin(v*Math.PI));
 const flat=(cv,d,y)=>(u,v)=>{const [x,h]=cv(u*TAU),r=Math.pow(Math.max(0,Math.sin(v*Math.PI)),.55)*Math.sign(Math.sin(v*Math.PI)||1);return V(x*r,y+h*r,Math.cos(v*Math.PI)*d)};
